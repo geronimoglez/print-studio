@@ -5,16 +5,13 @@
 import { prisma } from "@/lib/prisma";
 import { publicarModelo } from "@/lib/mercadolibre";
 import { esPublicable, nivelRiesgo } from "@/lib/riesgo";
+import { botAutorizado } from "@/lib/bot-auth";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 800; // publicar muchos a la vez puede tardar (1 llamada a ML por modelo)
 
-function autorizado(req: Request) {
-  return !!process.env.BOT_API_KEY && req.headers.get("x-bot-key") === process.env.BOT_API_KEY;
-}
-
 export async function POST(req: Request) {
-  if (!autorizado(req)) return Response.json({ ok: false, error: "no autorizado" }, { status: 401 });
+  if (!(await botAutorizado(req))) return Response.json({ ok: false, error: "no autorizado" }, { status: 401 });
   const body = (await req.json().catch(() => ({}))) as { publicarIds?: string[]; descartarIds?: string[] };
   const publicarIds = body.publicarIds ?? [];
   const descartarIds = body.descartarIds ?? [];

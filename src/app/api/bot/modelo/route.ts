@@ -12,13 +12,10 @@
 // local); queda como paso de batch o futura integración fal.ai (se avisa en la respuesta).
 import { prisma } from "@/lib/prisma";
 import { subirImagen, backendActivo } from "@/lib/storage";
+import { botAutorizado } from "@/lib/bot-auth";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
-
-function autorizado(req: Request) {
-  return !!process.env.BOT_API_KEY && req.headers.get("x-bot-key") === process.env.BOT_API_KEY;
-}
 
 function slugify(s: string): string {
   return s
@@ -31,7 +28,7 @@ function slugify(s: string): string {
 }
 
 export async function POST(req: Request) {
-  if (!autorizado(req)) return Response.json({ ok: false, error: "no autorizado" }, { status: 401 });
+  if (!(await botAutorizado(req))) return Response.json({ ok: false, error: "no autorizado" }, { status: 401 });
 
   let body: Record<string, unknown>;
   try {

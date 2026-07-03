@@ -5,18 +5,15 @@ import { getConfig, getCatalogo } from "@/lib/datos";
 import { calcularTableros, HEX } from "@/lib/semaforo";
 import { mxn } from "@/lib/dinero";
 import { nivelRiesgo, esPublicable } from "@/lib/riesgo";
+import { botAutorizado } from "@/lib/bot-auth";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-function autorizado(req: Request) {
-  return !!process.env.BOT_API_KEY && req.headers.get("x-bot-key") === process.env.BOT_API_KEY;
-}
-
 const ESTADOS_PEDIDO = ["Vendido", "EnCola", "Imprimiendo", "Impreso", "Entregado"] as const;
 
 export async function GET(req: Request) {
-  if (!autorizado(req)) return Response.json({ ok: false, error: "no autorizado" }, { status: 401 });
+  if (!(await botAutorizado(req))) return Response.json({ ok: false, error: "no autorizado" }, { status: 401 });
 
   const hace7d = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
   const [pedidos, impresoras, config, { filas }, vTotal, vSumTotal, v7d, vSum7d] = await Promise.all([

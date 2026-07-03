@@ -8,16 +8,13 @@ import { detectarIpVisual } from "@/lib/vision";
 import { esPublicable } from "@/lib/riesgo";
 import { getAccessTokenValido } from "@/lib/mercadolibre";
 import { getBranding } from "@/lib/branding";
+import { botAutorizado } from "@/lib/bot-auth";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
 
-function autorizado(req: Request) {
-  return !!process.env.BOT_API_KEY && req.headers.get("x-bot-key") === process.env.BOT_API_KEY;
-}
-
 export async function POST(req: Request) {
-  if (!autorizado(req)) return Response.json({ ok: false, error: "no autorizado" }, { status: 401 });
+  if (!(await botAutorizado(req))) return Response.json({ ok: false, error: "no autorizado" }, { status: 401 });
   const body = (await req.json().catch(() => ({}))) as { solo?: string[]; limit?: number };
   const base = getBranding().appUrl;
   const abs = (u?: string) => (!u ? undefined : u.startsWith("http") ? u : `${base}${u}`);

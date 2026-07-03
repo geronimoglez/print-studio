@@ -5,11 +5,10 @@
 //
 // POST con header x-bot-key. Body: { de?, paraEmail?, asunto, cuerpo }
 import { prisma } from "@/lib/prisma";
+import { botAutorizado } from "@/lib/bot-auth";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
-function autorizado(req: Request) { return !!process.env.BOT_API_KEY && req.headers.get("x-bot-key") === process.env.BOT_API_KEY; }
-
 function aTexto(html: string): string {
   return html
     .replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<script[\s\S]*?<\/script>/gi, " ")
@@ -35,7 +34,7 @@ function extraerMotivo(texto: string): string | undefined {
 }
 
 export async function POST(req: Request) {
-  if (!autorizado(req)) return Response.json({ ok: false, error: "no autorizado" }, { status: 401 });
+  if (!(await botAutorizado(req))) return Response.json({ ok: false, error: "no autorizado" }, { status: 401 });
   const b = (await req.json().catch(() => ({}))) as { de?: string; paraEmail?: string; asunto?: string; cuerpo?: string };
   const asunto = (b.asunto ?? "").trim();
   if (!asunto && !b.cuerpo) return Response.json({ ok: false, error: "falta asunto/cuerpo" }, { status: 400 });

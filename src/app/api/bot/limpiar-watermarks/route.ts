@@ -9,6 +9,7 @@
 import { prisma } from "@/lib/prisma";
 import { detectarWatermark } from "@/lib/vision";
 import { getBranding } from "@/lib/branding";
+import { botAutorizado } from "@/lib/bot-auth";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 800;
@@ -16,10 +17,8 @@ export const maxDuration = 800;
 const APP_URL = getBranding().appUrl;
 const esPack = (u: string) => u.startsWith("/pack/");
 const abs = (u: string) => (u.startsWith("http") ? u : `${APP_URL}${u.startsWith("/") ? "" : "/"}${u}`);
-function autorizado(req: Request) { return !!process.env.BOT_API_KEY && req.headers.get("x-bot-key") === process.env.BOT_API_KEY; }
-
 export async function POST(req: Request) {
-  if (!autorizado(req)) return Response.json({ ok: false, error: "no autorizado" }, { status: 401 });
+  if (!(await botAutorizado(req))) return Response.json({ ok: false, error: "no autorizado" }, { status: 401 });
   const body = (await req.json().catch(() => ({}))) as { solo?: string[]; limit?: number };
   if (!process.env.OPENROUTER_API_KEY) return Response.json({ ok: false, error: "Falta OPENROUTER_API_KEY" }, { status: 400 });
 

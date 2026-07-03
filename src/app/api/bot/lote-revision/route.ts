@@ -5,17 +5,14 @@
 import { prisma } from "@/lib/prisma";
 import { nivelRiesgo, esPublicable, ETIQUETA } from "@/lib/riesgo";
 import { getBranding } from "@/lib/branding";
+import { botAutorizado } from "@/lib/bot-auth";
 
 export const dynamic = "force-dynamic";
-
-function autorizado(req: Request) {
-  return !!process.env.BOT_API_KEY && req.headers.get("x-bot-key") === process.env.BOT_API_KEY;
-}
 
 const RANK: Record<string, number> = { verde: 0, amarillo: 1, rojo: 2 };
 
 export async function GET(req: Request) {
-  if (!autorizado(req)) return Response.json({ ok: false, error: "no autorizado" }, { status: 401 });
+  if (!(await botAutorizado(req))) return Response.json({ ok: false, error: "no autorizado" }, { status: 401 });
   const url = new URL(req.url);
   const base = getBranding().appUrl;
   const incluirRojo = url.searchParams.get("incluirRojo") === "1";

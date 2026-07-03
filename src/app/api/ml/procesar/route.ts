@@ -5,12 +5,13 @@
 import { prisma } from "@/lib/prisma";
 import { getAccessTokenValido, sincronizarOrdenes } from "@/lib/mercadolibre";
 import { getBranding } from "@/lib/branding";
+import { botAutorizado } from "@/lib/bot-auth";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
-function autorizado(req: Request) {
-  if (process.env.BOT_API_KEY && req.headers.get("x-bot-key") === process.env.BOT_API_KEY) return true;
+async function autorizado(req: Request) {
+  if (await botAutorizado(req)) return true;
   // Vercel Cron manda Authorization: Bearer <CRON_SECRET>
   const auth = req.headers.get("authorization");
   return !!process.env.CRON_SECRET && auth === `Bearer ${process.env.CRON_SECRET}`;
@@ -101,11 +102,11 @@ async function procesar() {
 }
 
 export async function POST(req: Request) {
-  if (!autorizado(req)) return Response.json({ ok: false, error: "no autorizado" }, { status: 401 });
+  if (!(await autorizado(req))) return Response.json({ ok: false, error: "no autorizado" }, { status: 401 });
   return Response.json(await procesar());
 }
 
 export async function GET(req: Request) {
-  if (!autorizado(req)) return Response.json({ ok: false, error: "no autorizado" }, { status: 401 });
+  if (!(await autorizado(req))) return Response.json({ ok: false, error: "no autorizado" }, { status: 401 });
   return Response.json(await procesar());
 }

@@ -11,13 +11,10 @@
 import { prisma } from "@/lib/prisma";
 import { getAccessTokenValido, publicarModelo } from "@/lib/mercadolibre";
 import { construirTitulo } from "@/lib/publicacion";
+import { botAutorizado } from "@/lib/bot-auth";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 800;
-
-function autorizado(req: Request) {
-  return !!process.env.BOT_API_KEY && req.headers.get("x-bot-key") === process.env.BOT_API_KEY;
-}
 
 async function cerrarItem(itemId: string, token: string): Promise<boolean> {
   try {
@@ -39,7 +36,7 @@ async function cerrarItem(itemId: string, token: string): Promise<boolean> {
 }
 
 export async function POST(req: Request) {
-  if (!autorizado(req)) return Response.json({ ok: false, error: "no autorizado" }, { status: 401 });
+  if (!(await botAutorizado(req))) return Response.json({ ok: false, error: "no autorizado" }, { status: 401 });
   const body = (await req.json().catch(() => ({}))) as {
     ids?: string[];
     estados?: string[];
