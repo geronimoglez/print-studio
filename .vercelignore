@@ -1,0 +1,21 @@
+# Lo que `vercel deploy` (CLI) NO debe subir. Sin este archivo el CLI sube la carpeta local tal cual,
+# incluidos los .env con secretos: pasó en jul-2026 (quedaron en el código fuente del deployment).
+# Las variables van en el panel de Vercel, nunca en archivos subidos.
+.env
+.env.*
+!.env.example
+node_modules
+.next
+.git
+*.db
+dev.db
+public/pack
+public/import
+public/render
+public/alta
+_qa
+_preview
+_mktAIDir-ref
+chrome-headless-shell
+*.zip
+npm-debug.log*
