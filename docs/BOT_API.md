@@ -17,6 +17,11 @@ donde `BOT_API_KEY` es la variable de entorno del servidor. Sin ella (o si no co
 `401 { "ok": false, "error": "no autorizado" }`. El worker de webhooks `/api/ml/procesar` acepta además
 `Authorization: Bearer <CRON_SECRET>` para cron.
 
+> **No uses un poller frecuente sobre `/api/ml/procesar`.** La cola se procesa sola cuando llega cada
+> webhook de ML (`callbacknotice` → `after()`). Cada llamada despierta la base de datos; con Postgres
+> serverless (Neon escala a cero tras ~5 min sin uso) un poll cada 5 min la deja prendida 24/7 y agota
+> el plan gratuito en unas tres semanas. Si quieres una red de seguridad, un cron cada 6-24 h basta.
+
 Base URL = `NEXT_PUBLIC_APP_URL` (p. ej. `https://tu-dominio` o `http://localhost:3000`).
 
 > En SaaS multi-tenant, `BOT_API_KEY` global se reemplaza por **claves por tenant** (tabla `ApiKey`,
@@ -70,7 +75,7 @@ JSON con `{ "ok": true, ... }` en éxito o `{ "ok": false, "error": "..." }` en 
 | Método | Ruta | Auth | Qué hace |
 |---|---|---|---|
 | `POST` | `/api/ml/callbacknotice` | (sin auth, por diseño) | Recibe webhooks de ML y los encola (`Notificacion`). |
-| `POST`/`GET` | `/api/ml/procesar` | `x-bot-key` **o** `Bearer CRON_SECRET` | Procesa la cola: sincroniza órdenes y revisa estatus; alerta por Telegram. |
+| `POST`/`GET` | `/api/ml/procesar` | `x-bot-key` **o** `Bearer CRON_SECRET` | Procesa la cola: sincroniza órdenes y revisa estatus; alerta por Telegram. Normalmente **no hace falta llamarlo**: `callbacknotice` procesa la cola al recibir cada webhook. |
 
 > Los **cuerpos exactos** de cada endpoint son la fuente de verdad en `src/app/api/bot/*/route.ts`.
 
